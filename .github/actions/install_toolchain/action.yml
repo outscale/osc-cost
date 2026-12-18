@@ -4,17 +4,8 @@ description: 'A reusable GitHub Action to install rustc, rustfmt, and rust-std'
 runs:
   using: 'composite'
   steps:
-    - name: Install stable toolchain
-      shell: bash
-      run: rustup toolchain install stable --component=rustfmt
-
-    - name: Install x86_64-unknown-linux-musl
-      shell: bash
-      run: rustup target add x86_64-unknown-linux-musl
-
-    - name: Verify installation
-      shell: bash
+    - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+    
+    - shell: bash
       run: |
-        rustc --version
-        rustfmt --version
-        rustup component list --installed
+          nix shell github:nix-community/fenix?ref=ba9210be006df88ed8c14562f97ad4b4ffb048a0#stable.defaultToolchain --command "env" | egrep "^PATH=" >>"${GITHUB_ENV}"
