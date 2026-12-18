@@ -7,6 +7,7 @@ on:
 permissions:
   pull-requests: write
   contents: write
+  id-token: write
     
 jobs:
   reuse-test:
@@ -44,16 +45,22 @@ jobs:
       - name: Run tests
         run: make cargo-clippy
   integration-test:
-    runs-on: ubuntu-24.04
+    runs-on:
+      group: sdk
+      labels: [authenticated, linux]
     steps:
+      - name: 🔒🧹 Setup Vault & Frieza
+        id: secrets
+        uses: outscale/.github/vault-frieza-clean@eb7bd1e0360703d0ad355bce46029ae8d49bac04
+        with:
+          vault_role: outscale-osc-cost
+          osc_account: loquat
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
-      - name: Install musl-tools
-        run: sudo apt update -y && sudo apt install musl-tools -y
       - name: Stable Rust with rustfmt
         uses: ./.github/actions/install_toolchain
       - name: Run integration tests
         run: make integration-test
         env:
-          OSC_ACCESS_KEY: ${{ secrets.OSC_ACCESS_KEY }}
-          OSC_SECRET_KEY: ${{ secrets.OSC_SECRET_KEY }}
-          OSC_REGION: ${{ secrets.OSC_REGION }}
+          OSC_ACCESS_KEY: ${{ steps.secrets.outputs.access_key }}
+          OSC_SECRET_KEY: ${{ steps.secrets.outputs.secret_key }}
+          OSC_REGION: ${{ steps.secrets.outputs.region }}
